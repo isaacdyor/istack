@@ -4,8 +4,7 @@ import { z } from "zod";
 export const env = createEnv({
 	server: {
 		SERVER_URL: z.url().optional(),
-		CONVEX_DEPLOYMENT: z.string(),
-		CONVEX_SITE_URL: z.url(),
+		SITE_URL: z.url().optional(),
 	},
 
 	/**
@@ -17,6 +16,7 @@ export const env = createEnv({
 	client: {
 		VITE_APP_TITLE: z.string().min(1).optional(),
 		VITE_CONVEX_URL: z.url(),
+		VITE_CONVEX_SITE_URL: z.url().optional(),
 	},
 
 	/**
