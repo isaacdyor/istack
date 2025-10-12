@@ -28,17 +28,16 @@ function LoginPage() {
 			onMount: loginSchema,
 		},
 		onSubmit: ({ value }) =>
-			Effect.runPromise(
-				AuthService.pipe(
-					Effect.andThen((auth) =>
-						auth.sendMagicLink({
-							email: value.email,
-							callbackURL: "/",
-						})
-					),
-					Effect.tap(() => Effect.sync(() => setIsSuccess(true))),
-					Effect.provideService(AuthService, AuthServiceLive)
-				)
+			AuthService.pipe(
+				Effect.andThen((auth) =>
+					auth.sendMagicLink({
+						email: value.email,
+						callbackURL: "/",
+					}),
+				),
+				Effect.tap(() => Effect.sync(() => setIsSuccess(true))),
+				Effect.provideService(AuthService, AuthServiceLive),
+				Effect.runPromise,
 			),
 	});
 
@@ -56,8 +55,10 @@ function LoginPage() {
 					</h2>
 					<p className="mb-6 text-center text-muted-foreground">
 						We've sent a magic link to{" "}
-						<strong className="text-foreground">{form.state.values.email}</strong>.
-						Click the link in the email to sign in.
+						<strong className="text-foreground">
+							{form.state.values.email}
+						</strong>
+						. Click the link in the email to sign in.
 					</p>
 					<button
 						className="w-full rounded-lg bg-secondary px-4 py-2 text-secondary-foreground transition-colors hover:bg-secondary/80"

@@ -2,13 +2,14 @@ import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
-import { Resend } from "resend";
+import { Effect } from "effect";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
-import { env } from "./env";
-
-const resend = new Resend(env.RESEND_API_KEY);
+import {
+	EmailService,
+	EmailServiceLive,
+} from "./services/email.service";
 
 // The component client has methods needed for integrating Convex with Better Auth,
 // as well as helper methods for general use.
@@ -16,7 +17,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth);
 
 export const createAuth = (
 	ctx: GenericCtx<DataModel>,
-	{ optionsOnly } = { optionsOnly: false }
+	{ optionsOnly } = { optionsOnly: false },
 ) => {
 	return betterAuth({
 		// disable logging when createAuth is called just to generate options.
@@ -24,7 +25,7 @@ export const createAuth = (
 		logger: {
 			disabled: optionsOnly,
 		},
-		baseURL: env.SITE_URL,
+		baseURL: process.env.SITE_URL,
 		database: authComponent.adapter(ctx),
 		// Configure simple, non-verified email/password to get started
 		emailAndPassword: {
@@ -36,25 +37,14 @@ export const createAuth = (
 			convex(),
 			// Magic link authentication with Resend
 			magicLink({
-				sendMagicLink: async ({ email, url }) => {
-					await resend.emails.send({
-						from: "isaac@becomeai.app",
-						to: email,
-						subject: "Your Magic Link",
-						html: `
-							<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-								<h2>Sign in to your account</h2>
-								<p>Click the button below to sign in to your account:</p>
-								<a href="${url}" style="display: inline-block; background-color: #0891b2; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; margin: 16px 0;">
-									Sign In
-								</a>
-								<p>Or copy and paste this link into your browser:</p>
-								<p style="color: #666; word-break: break-all;">${url}</p>
-								<p style="color: #999; font-size: 12px; margin-top: 32px;">This link will expire in 5 minutes.</p>
-							</div>
-						`,
-					});
-				},
+				sendMagicLink: ({ email, url }) =>
+					EmailService.pipe(
+						Effect.andThen((emailService) =>
+							emailService.sendMagicLink({ email, url }),
+						),
+						Effect.provideService(EmailService, EmailServiceLive),
+						Effect.runPromise,
+					),
 				expiresIn: 300, // 5 minutes
 			}),
 		],
