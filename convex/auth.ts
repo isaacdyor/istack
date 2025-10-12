@@ -38,7 +38,7 @@ export const createAuth = (
 			magicLink({
 				sendMagicLink: async ({ email, url }) => {
 					await resend.emails.send({
-						from: "onboarding@resend.dev",
+						from: "isaac@becomeai.app",
 						to: email,
 						subject: "Your Magic Link",
 						html: `
@@ -56,7 +56,6 @@ export const createAuth = (
 					});
 				},
 				expiresIn: 300, // 5 minutes
-				disableSignUp: false, // Allow new users to sign up via magic link
 			}),
 		],
 	});
