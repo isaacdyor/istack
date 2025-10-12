@@ -1,4 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { authClient } from '@/lib/auth-client'
+import { createFileRoute, Link } from '@tanstack/react-router'
 
 import {
   Zap,
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/')({
 })
 
 function App() {
+  const { data: session } = authClient.useSession()
   const features = [
     {
       icon: <Zap className="w-12 h-12 text-cyan-400" />,
@@ -58,6 +60,14 @@ function App() {
       <section className="relative py-20 px-6 text-center overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-blue-500/10 to-purple-500/10"></div>
         <div className="relative max-w-5xl mx-auto">
+          {session?.user && (
+            <div className="mb-8 p-4 bg-cyan-500/20 border border-cyan-500/50 rounded-lg">
+              <p className="text-cyan-100">
+                <span className="font-semibold">Signed in as:</span>{' '}
+                <span className="text-white">{session.user.email}</span>
+              </p>
+            </div>
+          )}
           <div className="flex items-center justify-center gap-6 mb-6">
             <img
               src="/tanstack-circle-logo.png"
@@ -80,14 +90,31 @@ function App() {
             safety.
           </p>
           <div className="flex flex-col items-center gap-4">
-            <a
-              href="https://tanstack.com/start"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-cyan-500/50"
-            >
-              Documentation
-            </a>
+            {!session?.user ? (
+              <div className="flex gap-4">
+                <Link
+                  to="/login"
+                  className="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-cyan-500/50"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  to="/signup"
+                  className="px-8 py-3 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-lg transition-colors"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            ) : (
+              <a
+                href="https://tanstack.com/start"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-8 py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition-colors shadow-lg shadow-cyan-500/50"
+              >
+                Documentation
+              </a>
+            )}
             <p className="text-gray-400 text-sm mt-2">
               Begin your TanStack Start journey by editing{' '}
               <code className="px-2 py-1 bg-slate-700 rounded text-cyan-400">

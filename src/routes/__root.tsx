@@ -73,22 +73,14 @@ export const Route = createRootRouteWithContext<{
 		return { userId, token };
 	},
 	component: RootComponent,
-	notFoundComponent: () => (
-		<div className="flex min-h-screen items-center justify-center">
-			<div className="text-center">
-				<h1 className="text-4xl font-bold">404</h1>
-				<p className="text-muted-foreground">Page not found</p>
-			</div>
-		</div>
-	),
 });
 
 function RootComponent() {
 	const context = useRouteContext({ from: Route.id });
 	return (
 		<ConvexBetterAuthProvider
-			client={context.convexClient}
 			authClient={authClient}
+			client={context.convexClient}
 		>
 			<RootDocument>
 				<Outlet />

@@ -1,6 +1,13 @@
 # Project Context
 Ultracite enforces strict type safety, accessibility standards, and consistent code quality for JavaScript/TypeScript projects using Biome's lightning-fast formatter and linter.
 
+## Package Manager
+**IMPORTANT: This project uses Bun exclusively as the package manager.**
+- ALWAYS use `bun` commands, never `npm`, `yarn`, or `pnpm`
+- Install packages with `bun add <package>`
+- Install dev dependencies with `bun add -d <package>`
+- Run scripts with `bun run <script>` or simply `bun <script>`
+
 ## Key Principles
 - Zero configuration required
 - Subsecond performance
