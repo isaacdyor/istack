@@ -1,38 +1,44 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Effect } from "effect";
 import { LogIn, Mail } from "lucide-react";
 import { useState } from "react";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { useAppForm } from "@/hooks/form";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/login")({
 	component: LoginPage,
 });
 
+const loginSchema = z.object({
+	email: z.email("Invalid email address").min(1, "Email is required"),
+});
+
 function LoginPage() {
 	const navigate = useNavigate();
-	const [email, setEmail] = useState("");
-	const [isLoading, setIsLoading] = useState(false);
 	const [isSuccess, setIsSuccess] = useState(false);
-	const [error, setError] = useState("");
 
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		setIsLoading(true);
-		setError("");
-
-		try {
-			await authClient.signIn.magicLink({
-				email,
-				callbackURL: "/",
-			});
-			setIsSuccess(true);
-		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : "Failed to send magic link"
-			);
-		} finally {
-			setIsLoading(false);
-		}
-	};
+	const form = useAppForm({
+		defaultValues: {
+			email: "",
+		},
+		validators: {
+			onChange: loginSchema,
+			onMount: loginSchema,
+		},
+		onSubmit: async ({ value }) => {
+			try {
+				await authClient.signIn.magicLink({
+					email: value.email,
+					callbackURL: "/",
+				});
+				setIsSuccess(true);
+			} catch (err) {
+				throw err instanceof Error ? err : new Error("Failed to send magic link");
+			}
+		},
+	});
 
 	if (isSuccess) {
 		return (
@@ -48,14 +54,14 @@ function LoginPage() {
 					</h2>
 					<p className="mb-6 text-center text-gray-400">
 						We've sent a magic link to{" "}
-						<strong className="text-white">{email}</strong>. Click the link in
-						the email to sign in.
+						<strong className="text-white">{form.state.values.email}</strong>.
+						Click the link in the email to sign in.
 					</p>
 					<button
 						className="w-full rounded-lg bg-slate-700 px-4 py-2 text-white transition-colors hover:bg-slate-600"
 						onClick={() => {
 							setIsSuccess(false);
-							setEmail("");
+							form.reset();
 						}}
 						type="button"
 					>
@@ -81,49 +87,45 @@ function LoginPage() {
 					Sign in to your account with a magic link
 				</p>
 
-				<form className="space-y-4" onSubmit={handleSubmit}>
-					<div>
-						<label
-							className="mb-2 block font-medium text-gray-300 text-sm"
-							htmlFor="email"
-						>
-							Email address
-						</label>
-						<input
-							className="w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-white placeholder-gray-500 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
-							disabled={isLoading}
-							id="email"
-							onChange={(e) => setEmail(e.target.value)}
-							placeholder="you@example.com"
-							required
-							type="email"
-							value={email}
-						/>
-					</div>
-
-					{error && (
-						<div className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
-							<p className="text-red-400 text-sm">{error}</p>
-						</div>
-					)}
-
-					<button
-						className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 font-semibold text-white transition-colors hover:bg-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
-						disabled={isLoading}
-						type="submit"
-					>
-						{isLoading ? (
-							<>
-								<div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-								Sending...
-							</>
-						) : (
-							<>
-								<Mail className="h-5 w-5" />
-								Send magic link
-							</>
+				<form
+					className="space-y-4"
+					onSubmit={(e) => {
+						e.preventDefault();
+						e.stopPropagation();
+						form.handleSubmit();
+					}}
+				>
+					<form.AppField name="email">
+						{(field) => (
+							<field.TextField
+								label="Email address"
+								placeholder="you@example.com"
+								type="email"
+							/>
 						)}
-					</button>
+					</form.AppField>
+
+					<form.Subscribe selector={(state) => state.errorMap}>
+						{(errorMap) =>
+							errorMap.onSubmit ? (
+								<div className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+									<em className="text-red-400 text-sm" role="alert">
+										{String(errorMap.onSubmit)}
+									</em>
+								</div>
+							) : null
+						}
+					</form.Subscribe>
+
+					<form.Subscribe
+						selector={(state) => [state.canSubmit, state.isSubmitting]}
+					>
+						{([canSubmit, isSubmitting]) => (
+							<Button disabled={!canSubmit} type="submit">
+								{isSubmitting ? "Sending..." : "Send magic link"}
+							</Button>
+						)}
+					</form.Subscribe>
 				</form>
 
 				<div className="mt-6 text-center">

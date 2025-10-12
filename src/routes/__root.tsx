@@ -92,6 +92,7 @@ function RootComponent() {
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
 		<html lang="en">
+			{/** biome-ignore lint/style/noHeadElement: head is fine in tanstack start */}
 			<head>
 				<HeadContent />
 			</head>
